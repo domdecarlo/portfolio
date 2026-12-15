@@ -1247,8 +1247,6 @@ body[data-page="info.html"] .right { padding-top: calc(var(--u) * 2); }
   .right { padding: var(--u) 0 calc(var(--u) * 4); }
   body[data-page="info.html"] .right { padding-top: 0; }
   .left { border-bottom: 1px solid var(--ink); }
-  /* On mobile the home page hides the Scraps feed and shows only Projects */
-  body[data-page="index.html"] .left { display: none; border-bottom: none; }
   .divider { display: none; }
   body { padding-top: var(--stack-h, var(--topbar-h)); }
   .subhead { position: static; flex-direction: column; gap: 12px; padding: var(--u); }
@@ -1465,6 +1463,7 @@ body[data-page="index.html"] .layout {
 }
 @media (prefers-reduced-motion: reduce) {
   .hero, body[data-page="index.html"] .layout { transition: none; }
+  body[data-page="index.html"] .left > .left-heading::after { animation: none; }
 }
 @media (max-width: 820px) {
   .hero { position: relative; top: auto; left: auto; right: auto; padding: var(--u) var(--u) var(--u); }
@@ -1499,7 +1498,6 @@ body[data-page="info.html"] .layout > .right { padding: 0; overflow: hidden; }
   body[data-page="index.html"] .layout { padding-top: 0; } /* the headline already leaves room */
   .layout > .left,
   .layout > .right { margin-bottom: var(--u); }
-  body[data-page="index.html"] .layout > .left { margin-bottom: 0; } /* hidden on phones */
   body[data-page="info.html"] .info-canvas { border-top: none; }
 }
 
@@ -1542,3 +1540,84 @@ body[data-page="info.html"] .layout > .right { padding: 0; overflow: hidden; }
 /* the black band sections are dark in either theme */
 .detail .proj-section.dark a { color: #a9c0ff; background: rgba(123, 157, 255, 0.16); }
 .detail .proj-section.dark a:hover { color: #c8d6ff; background: rgba(123, 157, 255, 0.26); }
+
+/* ---------------- HOME SCRAPS STRIP (phones) ----------------
+   On phones the Scraps feed sits above Work as a short strip you swipe
+   sideways; it loads more as you near the end (renderArena, `sideways`). */
+@media (max-width: 820px) {
+  body[data-page="index.html"] .layout > .left {
+    display: block;
+    margin-bottom: var(--u);
+    padding-bottom: calc(var(--u) * 0.75);
+  }
+  body[data-page="index.html"] .left .arena-feed {
+    flex-direction: row;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--u);
+    /* run edge to edge inside the box so the strip reads as scrollable */
+    margin: 0 calc(var(--u) * -1);
+    padding: 0 var(--u) 4px;
+    scrollbar-width: none;
+  }
+  body[data-page="index.html"] .left .arena-feed::-webkit-scrollbar { display: none; }
+  body[data-page="index.html"] .left .scrap {
+    flex: 0 0 auto;
+    width: 140px;
+    scroll-snap-align: start;
+  }
+  body[data-page="index.html"] .left .scrap img,
+  body[data-page="index.html"] .left .scrap video {
+    width: 140px;
+    height: 140px;
+    object-fit: cover;
+  }
+  body[data-page="index.html"] .left .scrap .scrap-cap {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body[data-page="index.html"] .left .scrap .scrap-text {
+    width: 140px;
+    height: 140px;
+    overflow: hidden;
+  }
+  body[data-page="index.html"] .left .arena-sentinel { flex: 0 0 1px; }
+
+  /* Cues that the strip scrolls sideways: a "Swipe →" hint beside the label
+     (its arrow nudges right a few times, then the hint fades after the first
+     swipe), and the strip fading out at the right edge of the box. */
+  body[data-page="index.html"] .left > .left-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  body[data-page="index.html"] .left > .left-heading::after {
+    content: "Swipe →";
+    color: var(--ink);
+    transition: opacity 0.4s ease;
+    animation: swipe-nudge 1.4s ease-in-out 0.8s 3;
+  }
+  body[data-page="index.html"] .left.swiped > .left-heading::after { opacity: 0; }
+  @keyframes swipe-nudge {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(6px); }
+  }
+  body[data-page="index.html"] #arena { position: relative; }
+  body[data-page="index.html"] #arena::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: calc(var(--u) * -1);
+    width: 56px;
+    height: 160px;            /* the thumbnails + their captions */
+    background: linear-gradient(to right, transparent, var(--paper) 85%);
+    pointer-events: none;
+  }
+  /* the strip shows its own end; keep the status line out of the way */
+  body[data-page="index.html"] .left .arena-status { padding: 6px 0 0; text-align: left; }
+  body[data-page="index.html"] .left .arena-status:empty,
+  body[data-page="index.html"] .left .arena-status.arena-end { display: none; }
+}

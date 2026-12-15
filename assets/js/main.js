@@ -365,13 +365,30 @@ function renderArena() {
   const sentinel = el("div", { class: "arena-sentinel" });
   mount.append(feed, status, sentinel);
 
-  // nearest scrollable ancestor (the left column, or the full Scraps column)
-  const scroller = mount.closest(".left, .right") || null;
+  // On phones the home page shows the feed as a sideways strip (CSS), so it
+  // scrolls itself and loads more as you near its right end. Everywhere else
+  // it loads as the nearest scrolling column nears its bottom.
+  const sideways =
+    document.body.dataset.page === "index.html" && matchMedia("(max-width: 820px)").matches;
+  if (sideways) {
+    feed.append(sentinel); // last item in the strip
+    // the "Swipe →" hint fades away once someone has swiped (CSS: .swiped)
+    const box = mount.closest(".left");
+    const onSwipe = () => {
+      if (feed.scrollLeft > 24) {
+        box?.classList.add("swiped");
+        feed.removeEventListener("scroll", onSwipe);
+      }
+    };
+    feed.addEventListener("scroll", onSwipe, { passive: true });
+  }
+  const scroller = sideways ? feed : mount.closest(".left, .right") || null;
 
   let page = 1, done = false, loading = false, totalPages = Infinity, any = false;
 
   const sentinelNear = () => {
     const r = sentinel.getBoundingClientRect();
+    if (sideways) return r.left <= feed.getBoundingClientRect().right + 250;
     const bottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
     return r.top <= bottom + 250;
   };
@@ -390,7 +407,7 @@ function renderArena() {
       const blocks = data.contents || [];
       blocks.forEach((b) => {
         const n = arenaBlock(b);
-        if (n) { feed.append(n); any = true; }
+        if (n) { sideways ? feed.insertBefore(n, sentinel) : feed.append(n); any = true; }
       });
       page++;
       if (blocks.length < per || page > totalPages) {
