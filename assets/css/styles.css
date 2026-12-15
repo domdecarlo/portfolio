@@ -6,14 +6,63 @@
 
 :root {
   --ink: #111111;
-  --paper: #ffffff;
+  --paper: #ffffff;             /* surfaces: the home boxes, menus, board windows */
+  --page: #f5f5f3;              /* the page itself, a touch off-white so the boxes stand out */
   --muted: #8a8a8a;
   --hairline: #e6e6e6;
   --topbar-h: 64px;
-  --left-w: 25vw;
+  --left-w: min(400px, 32vw);   /* default info-column width (drag the divider to change) */
   --divider-w: 7px;
+
+  /* SPACING — one 20px unit everywhere (page gutter, gaps between images and
+     tiles, space under copy), a centered max width, and 32px between the two
+     columns with the draggable divider sitting in the middle of that gap. */
+  --u: 20px;
+  --page-max: 1336px;
+  --gutter: max(var(--u), calc((100vw - var(--page-max)) / 2 + var(--u)));
+  --col-gap: 32px;
+  --read: 576px;                /* comfortable line length for copy */
   --mono: "SFMono-Regular", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --grotesk: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* surfaces that need their own value per theme */
+  --placeholder: #f4f4f4;       /* empty image boxes */
+  --hairline-hover: #dcdcdc;
+  --grip: rgba(0, 0, 0, 0.18);
+  --link: #1f4fff;              /* text links (see LINKS at the end) */
+  --link-hover: #0a2fb8;
+  color-scheme: light;
+}
+
+/* DARK THEME — picked with the toggle in the top bar (html[data-theme]) or,
+   when the toggle is on "system", by the OS setting. Keep the two blocks in sync. */
+:root[data-theme="dark"] {
+  --ink: #ececec;
+  --paper: #191919;
+  --page: #111111;
+  --muted: #8a8a8a;
+  --hairline: #2a2a2a;
+  --placeholder: #1a1a1a;
+  --hairline-hover: #3a3a3a;
+  --grip: rgba(255, 255, 255, 0.22);
+  --link: #7b9dff;
+  --link-hover: #a9c0ff;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #ececec;
+    --paper: #191919;
+    --page: #111111;
+    --muted: #8a8a8a;
+    --hairline: #2a2a2a;
+    --placeholder: #1a1a1a;
+    --hairline-hover: #3a3a3a;
+    --grip: rgba(255, 255, 255, 0.22);
+    --link: #7b9dff;
+    --link-hover: #a9c0ff;
+    color-scheme: dark;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -22,7 +71,7 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background: var(--paper);
+  background: var(--page);
   color: var(--ink);
   font-family: var(--grotesk);
   -webkit-font-smoothing: antialiased;
@@ -39,8 +88,8 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 10px 14px;
-  background: var(--paper);
+  padding: 10px var(--gutter);
+  background: var(--page);
   z-index: 100;
 }
 
@@ -158,8 +207,8 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   top: var(--topbar-h);
   left: 0; right: 0;
   z-index: 99;
-  background: var(--paper);
-  padding: 18px 28px;
+  background: var(--page);
+  padding: 18px var(--gutter);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -187,7 +236,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .layout {
   position: fixed;
   top: var(--stack-h, var(--topbar-h));
-  left: 0; right: 0; bottom: 0;
+  left: var(--gutter); right: var(--gutter); bottom: 0;
   display: flex;
 }
 
@@ -197,13 +246,14 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   flex: 0 0 auto;
   height: 100%;
   overflow-y: auto;
-  padding: 16px 14px 60px;
+  padding: calc(var(--u) * 2) 0 calc(var(--u) * 3);
 }
 
 /* DRAGGABLE DIVIDER between the two columns */
 .divider {
   flex: 0 0 var(--divider-w);
-  height: 100%;
+  margin: calc(var(--u) * 2) calc((var(--col-gap) - var(--divider-w)) / 2) 0;
+  height: auto;   /* starts level with the column content, runs to the bottom */
   cursor: col-resize;
   background: var(--hairline);
   position: relative;
@@ -216,10 +266,10 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   width: 3px; height: 26px;
-  border-left: 1px solid rgba(0,0,0,0.18);
-  border-right: 1px solid rgba(0,0,0,0.18);
+  border-left: 1px solid var(--grip);
+  border-right: 1px solid var(--grip);
 }
-.divider:hover { background: #dcdcdc; }
+.divider:hover { background: var(--hairline-hover); }
 .left-heading {
   font-family: var(--mono);
   font-size: 11px;
@@ -234,7 +284,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   flex: 1;
   height: 100%;
   overflow-y: auto;
-  padding: 16px 14px 80px;
+  padding: calc(var(--u) * 2) 0 200px;
 }
 
 /* Prev / next arrows everywhere (tile carousel, project lightbox, board lightbox):
@@ -253,7 +303,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .tcar-btn.next::before, .lb-next::before, .ic-lb-next::before { transform: rotate(90deg); }
 
 /* ---------------- ARE.NA FEED (left) ---------------- */
-.arena-feed { display: flex; flex-direction: column; gap: 18px; }
+.arena-feed { display: flex; flex-direction: column; gap: var(--u); }
 .scrap { display: block; }
 .scrap img,
 .scrap video {
@@ -300,7 +350,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .scraps .right.full .arena-feed {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: var(--u);
   align-items: start;
 }
 .scraps .right.full .scrap { margin: 0; }
@@ -311,7 +361,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 28px 24px;
+  gap: calc(var(--u) * 1.5) var(--u);
 }
 .tile { display: block; }
 .tile-metalink:hover { text-decoration: none; }
@@ -322,7 +372,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #f4f4f4;
+  background: var(--placeholder);
   border: 1px solid var(--hairline);
 }
 .tile-track { display: flex; height: 100%; transition: transform 0.35s ease; }
@@ -341,7 +391,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   border: none;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.85);
-  color: var(--ink);
+  color: #111;          /* always black on the white circle, in either theme */
   font-size: 17px;
   line-height: 1;
   cursor: pointer;
@@ -374,7 +424,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   cursor: pointer;
   padding: 0;
 }
-.tile-dots .tdot.active { background: var(--ink); }
+.tile-dots .tdot.active { background: #111; } /* sits on a white pill, so not themed */
 
 .tile-meta {
   display: flex;
@@ -412,7 +462,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   letter-spacing: 0.08em;
   color: var(--muted);
   display: inline-block;
-  margin-bottom: 24px;
+  margin-bottom: var(--u);
 }
 .detail h1 {
   font-family: var(--grotesk);
@@ -431,7 +481,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   margin-bottom: 24px;
 }
 /* stacked media on project pages */
-.detail .media-rows { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+.detail .media-rows { display: flex; flex-direction: column; gap: var(--u); margin-bottom: var(--u); }
 .detail .media {
   width: 100%; height: auto; display: block;
   border: 1px solid var(--hairline);
@@ -484,16 +534,15 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   text-transform: uppercase;
   margin: 8px 0 12px;
 }
-.detail .content-text { margin: 0 0 24px; }
+.detail .content-text { margin: 0 0 calc(var(--u) * 1.5); }
 .detail .content-text p {
   font-family: var(--grotesk);
   font-size: 14px;
   line-height: 1.6;
-  max-width: 62ch;
+  max-width: var(--read);
   margin: 0 0 14px;
 }
 .detail .content-text p:last-child { margin-bottom: 0; }
-.detail .content-text p a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* embedded outside video (YouTube/Vimeo) — responsive 16:9 */
 .detail .content-embed {
@@ -522,13 +571,6 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   margin: 0 0 24px;
 }
 
-/* inline links inside project copy are underlined so they read as links */
-.detail .proj-intro a,
-.detail .proj-section p a,
-.detail .body p a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 
 .detail .proj-section { margin-bottom: 44px; }
 .detail .proj-section .section-heading {
@@ -543,7 +585,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   font-family: var(--grotesk);
   font-size: 14px;
   line-height: 1.6;
-  max-width: 62ch;
+  max-width: var(--read);
   margin: 0 0 14px;
 }
 .detail .proj-section .media-rows { margin-top: 18px; }
@@ -552,17 +594,17 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .detail .media-rows.media-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: var(--u);
 }
 .detail .media-rows.media-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: var(--u);
 }
 .detail .media-rows.media-grid-4 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  gap: var(--u);
 }
 .detail .media-grid-2 .media,
 .detail .media-grid-3 .media,
@@ -586,7 +628,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   background: #0d0d0d;
   color: #fff;
   padding: 30px;
-  margin: 0 -14px 44px;   /* bleed to the column's 14px padding */
+  margin: 0 0 44px;
 }
 .detail .proj-section.dark .section-heading,
 .detail .proj-section.dark p { color: #fff; }
@@ -700,7 +742,6 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   color: var(--muted);
   margin-top: 4px;
 }
-.proj-info .pi-embed figcaption a { text-decoration: underline; text-underline-offset: 2px; }
 .proj-info .pi-subheading {
   font-family: var(--mono);
   font-size: 11px;
@@ -715,16 +756,11 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
   line-height: 1.5;
   margin: 8px 0;
 }
-.proj-info .pi-text a,
-.proj-info .pi-image figcaption a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 .detail .body p {
   font-family: var(--grotesk);
   font-size: 14px;
   line-height: 1.6;
-  max-width: 62ch;
+  max-width: var(--read);
   margin: 0 0 14px;
 }
 .detail .credits {
@@ -887,6 +923,8 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
    The right column becomes a fixed, non-scrolling playground; windows are
    absolutely positioned inside it and clipped to its bounds. */
 body[data-page="info.html"] .right { overflow: hidden; padding: 0; }
+body[data-page="info.html"] .layout { bottom: var(--u); }
+body[data-page="info.html"] .right { padding-top: calc(var(--u) * 2); }
 .info-canvas {
   position: relative;
   width: 100%;
@@ -1200,20 +1238,23 @@ body[data-page="info.html"] .right { overflow: hidden; padding: 0; }
 
 /* ---------------- RESPONSIVE ---------------- */
 @media (max-width: 820px) {
-  .layout { position: static; display: block; }
+  .layout { position: static; display: block; padding: 0 var(--u); }
   .left, .right {
     width: 100% !important; min-width: 0; height: auto;
     overflow: visible;
   }
+  .left { padding: var(--u) 0 calc(var(--u) * 2); }
+  .right { padding: var(--u) 0 calc(var(--u) * 4); }
+  body[data-page="info.html"] .right { padding-top: 0; }
   .left { border-bottom: 1px solid var(--ink); }
   /* On mobile the home page hides the Scraps feed and shows only Projects */
   body[data-page="index.html"] .left { display: none; border-bottom: none; }
   .divider { display: none; }
   body { padding-top: var(--stack-h, var(--topbar-h)); }
-  .subhead { position: static; flex-direction: column; gap: 12px; padding: 14px; }
+  .subhead { position: static; flex-direction: column; gap: 12px; padding: var(--u); }
   .subhead .subhead-links { flex-direction: row; gap: 14px; text-align: left; }
   .grid { grid-template-columns: 1fr; }
-  .topbar { gap: 10px 14px; padding: 10px 14px; flex-wrap: wrap; }
+  .topbar { gap: 10px 14px; padding: 10px var(--u); flex-wrap: wrap; }
   .topbar .tb-nav { margin-left: auto; }   /* wordmark left, nav right */
   .topbar .tb-center { flex-basis: 100%; order: 3; }
   .topbar .tb-info { font-size: 12px; max-width: none; }
@@ -1228,6 +1269,7 @@ body[data-page="info.html"] .right { overflow: hidden; padding: 0; }
   .detail .media-rows.media-grid-2,
   .detail .media-rows.media-grid-3 { grid-template-columns: 1fr; }
   .detail .media-rows.media-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .detail .media-rows { gap: 12px; }
 
   /* hide sidebar reference images, and swap the "Info" label for the back
      link (which is removed from the main column) */
@@ -1334,3 +1376,169 @@ body.landing .info-canvas .ic-hint { top: auto; bottom: 12px; left: 14px; }
   .info-canvas .ic-slider-label { min-width: 58px; }
   .info-canvas .ic-slider-range { width: 96px; }
 }
+
+/* ---------------- THEME TOGGLE (top bar, right of the nav) ----------------
+   Three-way pill: dark / match system / light. */
+.topbar .tb-theme {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+}
+.topbar .tb-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px; height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.75;
+  cursor: pointer;
+}
+.topbar .tb-theme-btn + .tb-theme-btn::before {
+  content: "/";
+  position: relative;
+  left: -4px;
+  margin-right: -8px;
+  font-size: 11px;
+  color: var(--hairline-hover);
+  opacity: 1;
+}
+.topbar .tb-theme-btn svg { width: 12px; height: 12px; display: block; }
+.topbar .tb-theme-btn:hover { opacity: 1; }
+.topbar .tb-theme-btn[aria-checked="true"] { color: var(--ink); opacity: 1; }
+.topbar .tb-theme-btn:focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; border-radius: 50%; }
+
+/* Narrow phones: there isn't room for all three, so only the current mode
+   shows and tapping it steps to the next one (main.js, COMPACT_TOGGLE). */
+@media (max-width: 480px) {
+  .topbar .tb-theme { padding: 3px; }
+  .topbar .tb-theme-btn:not([aria-checked="true"]) { display: none; }
+  .topbar .tb-theme-btn + .tb-theme-btn::before { content: none; }
+  .topbar .tb-nav { gap: 12px; }
+  .topbar { column-gap: 12px; }
+}
+
+/* the logo is a black mark — flip it on the dark theme */
+:root[data-theme="dark"] .topbar .tb-logo { filter: invert(1); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .topbar .tb-logo { filter: invert(1); }
+}
+
+/* ---------------- HOME HEADLINE ----------------
+   Big headline above the two columns. It sits fixed under the top bar and
+   the columns start below it; once either column is scrolled it slides away
+   and the columns move up to fill the space (body.hero-collapsed, set in
+   main.js). Text comes from SITE.headline in content/site.js. */
+.hero {
+  position: fixed;
+  top: var(--stack-h, var(--topbar-h));
+  left: var(--gutter);
+  right: var(--gutter);
+  z-index: 98;
+  padding: calc(var(--u) * 2) 0 calc(var(--u) * 2);
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.hero-title {
+  margin: 0;
+  max-width: 11em;
+  font-family: var(--grotesk);
+  font-weight: 300;   /* Helvetica Neue Light on Apple devices; Windows/Android fall back to Arial Regular */
+  font-size: clamp(44px, 7.2vw, 104px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.hero-title .w { white-space: nowrap; }
+body.hero-collapsed .hero {
+  opacity: 0;
+  transform: translateY(-24px);
+  pointer-events: none;
+}
+body[data-page="index.html"] .layout {
+  top: calc(var(--stack-h, var(--topbar-h)) + var(--hero-off, 0px));
+  transition: top 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero, body[data-page="index.html"] .layout { transition: none; }
+}
+@media (max-width: 820px) {
+  .hero { position: relative; top: auto; left: auto; right: auto; padding: var(--u) var(--u) var(--u); }
+  body.hero-collapsed .hero { opacity: 1; transform: none; }
+  .hero-title { font-size: clamp(30px, 8.5vw, 44px); }
+}
+
+/* ---------------- CONTAINERS ----------------
+   Every column on every page sits in a rounded, outlined white box on the
+   off-white page (after the marijanapav.com reference): home, info, scraps,
+   the project pages and the identity system page. Each box scrolls on its own,
+   the divider runs the height of the boxes, and the page keeps one unit of
+   space above and below them. (Home's top spacing comes from the headline —
+   see the HOME HEADLINE rule, which wins over the default top here.) */
+:root { --box-r: 12px; }
+.layout {
+  top: calc(var(--stack-h, var(--topbar-h)) + var(--u));
+  bottom: var(--u);
+}
+.layout > .left,
+.layout > .right {
+  border: 1px solid var(--hairline);
+  border-radius: var(--box-r);
+  padding: var(--u);
+  background: var(--paper);
+}
+.layout > .divider { margin-top: 0; }
+/* the info board fills its box edge to edge (the rounded corners clip it) */
+body[data-page="info.html"] .layout > .right { padding: 0; overflow: hidden; }
+@media (max-width: 820px) {
+  .layout { padding-top: var(--u); }
+  body[data-page="index.html"] .layout { padding-top: 0; } /* the headline already leaves room */
+  .layout > .left,
+  .layout > .right { margin-bottom: var(--u); }
+  body[data-page="index.html"] .layout > .left { margin-bottom: 0; } /* hidden on phones */
+  body[data-page="info.html"] .info-canvas { border-top: none; }
+}
+
+/* ---------------- LINKS ----------------
+   Links inside copy — project text, captions, the Info contact list, the
+   identity page note — are small blue pills so they read as links. (This
+   replaced the old per-section underline rules.)
+   Navigation, tiles, back links and the toggles keep their own styling. */
+.layout p a,
+.layout figcaption a,
+.layout .info-links a,
+.layout .open a,
+.layout .pr-end a {
+  color: var(--link);
+  background: color-mix(in srgb, var(--link) 10%, transparent);
+  border-radius: 999px;
+  padding: 0.05em 0.6em 0.1em;
+  font-size: 0.92em;
+  text-decoration: none;
+  white-space: nowrap;               /* keep each pill in one piece */
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.layout p a:hover,
+.layout figcaption a:hover,
+.layout .info-links a:hover,
+.layout .open a:hover,
+.layout .pr-end a:hover {
+  color: var(--link-hover);
+  background: color-mix(in srgb, var(--link) 18%, transparent);
+  text-decoration: none;
+}
+.layout p a:focus-visible,
+.layout figcaption a:focus-visible,
+.layout .info-links a:focus-visible,
+.layout .open a:focus-visible,
+.layout .pr-end a:focus-visible { outline: 1px solid var(--link); outline-offset: 1px; }
+/* the Info contact links sit in a row of pills rather than a stacked list */
+.info-links { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.layout .info-links a { font-size: 11px; padding: 3px 9px; }
+/* the black band sections are dark in either theme */
+.detail .proj-section.dark a { color: #a9c0ff; background: rgba(123, 157, 255, 0.16); }
+.detail .proj-section.dark a:hover { color: #c8d6ff; background: rgba(123, 157, 255, 0.26); }

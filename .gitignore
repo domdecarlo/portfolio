@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+
+# presentation-only pages (private client work) — never pushed
+_present/

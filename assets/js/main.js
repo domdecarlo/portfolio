@@ -16,6 +16,74 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const qs = (name) => new URLSearchParams(location.search).get(name);
 
+/* ---------- colour theme (dark / system / light) ----------
+   "system" (the default) leaves <html> without data-theme, so the CSS follows
+   the OS setting; "dark" / "light" pin it. Applied as soon as this file runs so
+   a saved choice is in place before the page draws. */
+const THEME_KEY = "decarlo:theme";
+function getTheme() {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return t === "dark" || t === "light" ? t : "system";
+  } catch (e) {
+    return "system";
+  }
+}
+function applyTheme(t) {
+  if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+}
+applyTheme(getTheme());
+
+const THEME_ICONS = {
+  dark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M13.6 10.4A6 6 0 0 1 5.6 2.4a6 6 0 1 0 8 8z"/></svg>',
+  system: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle fill="currentColor" cx="8" cy="8" r="5"/></svg>',
+  light: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect fill="currentColor" x="3" y="3" width="10" height="10"/></svg>',
+};
+const COMPACT_TOGGLE = matchMedia("(max-width: 480px)"); // keep in sync with the CSS
+function themeToggle() {
+  const wrap = el("div", { class: "tb-theme", role: "radiogroup", "aria-label": "Colour theme" });
+  const opts = [
+    ["dark", "Dark"],
+    ["system", "Match system"],
+    ["light", "Light"],
+  ];
+  const btns = opts.map(([value, label]) => {
+    const b = el("button", {
+      type: "button",
+      class: "tb-theme-btn",
+      role: "radio",
+      "aria-label": label,
+      title: label,
+      "data-theme": value,
+      html: THEME_ICONS[value],
+    });
+    b.addEventListener("click", () => {
+      // On narrow phones only the current mode's button shows (CSS), so a tap
+      // on it moves on to the next mode instead.
+      let pick = value;
+      if (COMPACT_TOGGLE.matches && value === getTheme()) {
+        const order = opts.map((o) => o[0]);
+        pick = order[(order.indexOf(value) + 1) % order.length];
+      }
+      try {
+        if (pick === "system") localStorage.removeItem(THEME_KEY);
+        else localStorage.setItem(THEME_KEY, pick);
+      } catch (e) {}
+      applyTheme(pick);
+      sync();
+    });
+    return b;
+  });
+  const sync = () => {
+    const cur = getTheme();
+    btns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.theme === cur)));
+  };
+  sync();
+  wrap.append(...btns);
+  return wrap;
+}
+
 /* ---------- top bar (3 zones: left wordmark / center info / right nav) ---------- */
 /* Links are written without .html (GitHub Pages resolves /info -> info.html),
    but `data-page` on <body> still uses the filename as its internal key — it's
@@ -125,7 +193,74 @@ function renderTopbar(activeHref) {
     }
   });
 
-  bar.append(left, center, nav);
+  bar.append(left, center, nav, themeToggle());
+}
+
+/* ---------- home headline ----------
+   Fills .hero with SITE.headline. The columns start below it (--hero-off); scrolling either
+   column collapses it and the columns move up into the space. */
+function renderHero() {
+  const hero = document.querySelector(".hero");
+  if (!hero) return;
+  if (!SITE.headline) {
+    hero.remove();
+    return;
+  }
+  // Words in spans so the intro can bring the lines in one after the other.
+  const h1 = el("h1", { class: "hero-title", "aria-label": SITE.headline });
+  SITE.headline.split(" ").forEach((word, wi) => {
+    if (wi) h1.append(" ");
+    const w = el("span", { class: "w", "aria-hidden": "true" });
+    w.textContent = word;
+    h1.append(w);
+  });
+  hero.append(h1);
+  initHeroFx(h1);
+
+  const cols = [...document.querySelectorAll(".layout .left, .layout .right")];
+  let collapsed = false;
+  const syncHero = () => {
+    const off = collapsed ? 0 : hero.offsetHeight;
+    document.documentElement.style.setProperty("--hero-off", off + "px");
+  };
+  const onScroll = () => {
+    const c = cols.some((col) => col.scrollTop > 8);
+    if (c === collapsed) return;
+    collapsed = c;
+    document.body.classList.toggle("hero-collapsed", c);
+    syncHero();
+  };
+  cols.forEach((col) => col.addEventListener("scroll", onScroll, { passive: true }));
+  window.addEventListener("resize", syncHero);
+  window.addEventListener("load", syncHero);
+  syncHero();
+}
+
+/* ---------- headline intro ----------
+   Fades the headline up into place on load, one line after the other, with a
+   touch of blur that clears as it settles. Ends on the plain static headline;
+   skipped for reduced motion. */
+function initHeroFx(h1) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const words = [...h1.querySelectorAll(".w")];
+  const tops = [...new Set(words.map((w) => w.offsetTop))].sort((x, y) => x - y);
+  words.forEach((w) => {
+    const line = tops.indexOf(w.offsetTop);
+    w.style.display = "inline-block"; // so transform applies to the span
+    const a = w.animate(
+      [
+        { opacity: 0, transform: "translateY(0.18em)", filter: "blur(6px)" },
+        { opacity: 1, transform: "none", filter: "blur(0)" },
+      ],
+      {
+        duration: 1100,
+        delay: 120 + line * 160,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)", // ease-out expo: quick start, long soft landing
+        fill: "backwards",
+      }
+    );
+    a.onfinish = a.oncancel = () => w.removeAttribute("style");
+  });
 }
 
 /* ---------- description band (below the header) ---------- */
@@ -1713,6 +1848,7 @@ Promise.all([domReady, PROJECTS_READY]).then(() => {
   renderTopbar(document.body.dataset.page || "");
   renderSubhead();
   syncStackHeight();
+  renderHero();
   initResizer();
   renderArena();
   renderGrid();

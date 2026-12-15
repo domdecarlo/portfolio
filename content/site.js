@@ -17,6 +17,10 @@ const SITE = {
   centerInfo: "",
   centerLinks: [],
 
+  // ---- HOME HEADLINE ----
+  // The big line above the columns on the home page. Leave "" to hide it.
+  headline: "Designer creating cohesive brands",
+
   // ---- DESCRIPTION BAND (below the header) ----
   // intro renders on the left, contactLinks on the right.
   // HTML is allowed in `intro` (e.g. <strong> for your name).
