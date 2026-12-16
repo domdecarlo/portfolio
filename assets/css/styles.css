@@ -1451,7 +1451,9 @@ body.landing .info-canvas .ic-hint { top: auto; bottom: 12px; left: 14px; }
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.hero-title .w { white-space: nowrap; }
+/* Each word is an inline-block for good — so the intro can move it — and never
+   switches display, which would let the balanced line breaks shift mid-fade. */
+.hero-title .w { display: inline-block; white-space: nowrap; }
 body.hero-collapsed .hero {
   opacity: 0;
   transform: translateY(-24px);

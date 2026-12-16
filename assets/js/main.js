@@ -239,27 +239,31 @@ function renderHero() {
 /* ---------- headline intro ----------
    Fades the headline up into place on load, one line after the other, with a
    touch of blur that clears as it settles. Ends on the plain static headline;
-   skipped for reduced motion. */
+   skipped for reduced motion.
+
+   Works for any headline text and any screen width because it never touches
+   layout: the word spans keep the same display the whole time (CSS), the
+   lines are measured once before anything moves, and the animation only uses
+   opacity / transform / filter, none of which can re-wrap the text. */
 function initHeroFx(h1) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const words = [...h1.querySelectorAll(".w")];
-  const tops = [...new Set(words.map((w) => w.offsetTop))].sort((x, y) => x - y);
-  words.forEach((w) => {
-    const line = tops.indexOf(w.offsetTop);
-    w.style.display = "inline-block"; // so transform applies to the span
-    const a = w.animate(
+  // measure every word first (a pure read pass), then animate
+  const wordTops = words.map((w) => w.offsetTop);
+  const lineTops = [...new Set(wordTops)].sort((x, y) => x - y);
+  words.forEach((w, i) => {
+    w.animate(
       [
         { opacity: 0, transform: "translateY(0.18em)", filter: "blur(6px)" },
         { opacity: 1, transform: "none", filter: "blur(0)" },
       ],
       {
         duration: 1100,
-        delay: 120 + line * 160,
+        delay: 120 + lineTops.indexOf(wordTops[i]) * 160,
         easing: "cubic-bezier(0.16, 1, 0.3, 1)", // ease-out expo: quick start, long soft landing
         fill: "backwards",
       }
     );
-    a.onfinish = a.oncancel = () => w.removeAttribute("style");
   });
 }
 
