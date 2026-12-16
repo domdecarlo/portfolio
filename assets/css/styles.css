@@ -1636,6 +1636,7 @@ body[data-page="info.html"] .layout > .right { padding: 0; overflow: hidden; }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  .proj-info > .pi-image.pi-tapfig .pi-tapwrap {
     width: 40%;
     margin: 0 auto;
     transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
