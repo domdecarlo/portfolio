@@ -694,6 +694,47 @@ function piEntry(container, c) {
 }
 
 /* left "quick info" panel on a project page */
+/* Info-column images on phones (CSS: SIDEBAR IMAGES ON PHONES): each sits
+   small, centred and greyed back with a "Tap" pill on it and no caption, so
+   the text leads. A tap grows it to full width in colour and fades the
+   caption in; another tap puts it back. Desktop is unaffected. */
+const PHONE = matchMedia("(max-width: 820px)");
+function initSidebarImages(info) {
+  info.querySelectorAll(":scope > .pi-image").forEach((fig) => {
+    const media = fig.querySelector("img, video");
+    if (!media) return;
+    // wrap the image so the pill can sit on it and the wrapper can grow
+    fig.classList.add("pi-tapfig"); // the phone CSS only applies to set-up images
+    const wrap = el("span", { class: "pi-tapwrap" });
+    media.replaceWith(wrap);
+    wrap.append(media, el("span", { class: "pi-tap", "aria-hidden": "true" }, "Tap"));
+
+    const toggle = () => {
+      if (!PHONE.matches) return;
+      const open = fig.classList.toggle("open");
+      fig.setAttribute("aria-expanded", String(open));
+    };
+    fig.addEventListener("click", toggle);
+    fig.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    });
+    // only a control on phones
+    const sync = () => {
+      if (PHONE.matches) {
+        fig.setAttribute("role", "button");
+        fig.setAttribute("tabindex", "0");
+        fig.setAttribute("aria-expanded", String(fig.classList.contains("open")));
+        fig.setAttribute("aria-label", "Show image" + (fig.querySelector("figcaption") ? ": " + fig.querySelector("figcaption").textContent : ""));
+      } else {
+        ["role", "tabindex", "aria-expanded", "aria-label"].forEach((a) => fig.removeAttribute(a));
+        fig.classList.remove("open");
+      }
+    };
+    sync();
+    PHONE.addEventListener("change", sync);
+  });
+}
+
 function renderProjectInfo() {
   const mount = document.getElementById("proj-info");
   if (!mount) return;
@@ -726,6 +767,7 @@ function renderProjectInfo() {
     }
   }
   mount.append(info);
+  initSidebarImages(info);
 }
 
 /* ---------- info page (left column: photo + bio + contact) ---------- */
